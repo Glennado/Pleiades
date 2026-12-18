@@ -35,12 +35,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
+import com.dormsign.app.data.CURRENT_DISCLAIMER_VERSION
 import com.dormsign.app.service.NotificationHelper
 import com.dormsign.app.ui.CampusViewModel
 import com.dormsign.app.ui.MainViewModel
 import com.dormsign.app.ui.screens.ClassroomsAndSettingsScreen
 import com.dormsign.app.ui.screens.CoursesScreen
 import com.dormsign.app.ui.screens.DeadlinesScreen
+import com.dormsign.app.ui.screens.DisclaimerScreen
 import com.dormsign.app.ui.screens.DormMembersScreen
 import com.dormsign.app.ui.screens.LoginScreen
 import com.dormsign.app.ui.screens.campus.CampusScreen
@@ -88,7 +90,13 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
-                if (appState.primaryAccount == null) {
+                if (appState.disclaimerAcceptedVersion < CURRENT_DISCLAIMER_VERSION) {
+                    DisclaimerScreen(
+                        isReadOnly = false,
+                        onAccept = { viewModel.acceptDisclaimer() },
+                        onExit = { finishAffinity() }
+                    )
+                } else if (appState.primaryAccount == null) {
                     Scaffold(snackbarHost = { SnackbarHost(snackbarHostState) }) { padding ->
                         Box(modifier = Modifier.fillMaxSize().padding(padding)) {
                             LoginScreen(

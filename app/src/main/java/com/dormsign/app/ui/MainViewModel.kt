@@ -21,6 +21,7 @@ import com.dormsign.app.core.signer.SignRequestParams
 import com.dormsign.app.core.signer.SingleSignOutcome
 import com.dormsign.app.data.AppDarkMode
 import com.dormsign.app.data.AppThemeStyle
+import com.dormsign.app.data.CURRENT_DISCLAIMER_VERSION
 import com.dormsign.app.data.CourseRule
 import com.dormsign.app.data.DormAccount
 import com.dormsign.app.data.MonitorSettings
@@ -192,6 +193,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun updateDarkMode(mode: AppDarkMode) {
         viewModelScope.launch {
             app.store.update { it.copy(darkMode = mode) }
+        }
+    }
+
+    fun acceptDisclaimer() {
+        viewModelScope.launch {
+            app.store.update { it.copy(disclaimerAcceptedVersion = CURRENT_DISCLAIMER_VERSION) }
         }
     }
 

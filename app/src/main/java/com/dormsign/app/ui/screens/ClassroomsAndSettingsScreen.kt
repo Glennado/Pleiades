@@ -1,10 +1,13 @@
 package com.dormsign.app.ui.screens
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -22,8 +25,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.AddLocationAlt
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material3.AlertDialog
@@ -53,7 +58,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.ContextCompat
+import com.dormsign.app.BuildConfig
 import com.dormsign.app.core.geo.CoordType
 import com.dormsign.app.data.AppDarkMode
 import com.dormsign.app.data.AppStateData
@@ -77,6 +85,7 @@ fun ClassroomsAndSettingsScreen(
     var editingRoom by remember { mutableStateOf<SavedClassroom?>(null) }
     var showAddManualDialog by remember { mutableStateOf(false) }
     var showGpsSaveDialog by remember { mutableStateOf(false) }
+    var showDisclaimerDialog by remember { mutableStateOf(false) }
 
     val notifPermLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) viewModel.toggleMonitorService(true)
@@ -350,6 +359,124 @@ fun ClassroomsAndSettingsScreen(
                     }
                 }
             }
+
+            item {
+                HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+                Text("关于与开源致谢", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+            }
+
+            item {
+                val openUrl: (String) -> Unit = { url ->
+                    runCatching {
+                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                    }
+                }
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    border = monoCardBorder(strong = true),
+                    colors = monoCardColors(),
+                    elevation = monoCardElevation()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column {
+                                Text(
+                                    text = "Pleiades v${BuildConfig.VERSION_NAME}",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text(
+                                    text = "本项目由 Glennado 开发 · GNU AGPL-3.0 开源协议",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+
+                        HorizontalDivider()
+
+                        Text(
+                            text = "上游项目与致谢声明",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Text(
+                            text = "本项目在研发过程中参考或复用了以下优秀开源项目的协议思路与资源，特此诚挚致谢：",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+
+                        UpstreamCreditRow(
+                            name = "ChaoxingSignFaker (@aquamarine5)",
+                            license = "AGPL-3.0",
+                            desc = "超星学习通签到协议思路及端侧滑块验证码 ONNX 模型资源",
+                            onClick = { openUrl("https://github.com/aquamarine5/ChaoxingSignFaker") }
+                        )
+                        HorizontalDivider()
+                        UpstreamCreditRow(
+                            name = "tjustb-authsys (@Airmole)",
+                            license = "GPL-3.0-or-later",
+                            desc = "北京科技大学天津学院统一身份认证（CAS）协议参考",
+                            onClick = { openUrl("https://github.com/Airmole/tjustb-authsys") }
+                        )
+                        HorizontalDivider()
+                        UpstreamCreditRow(
+                            name = "tjustb-edusys (@Airmole)",
+                            license = "GPL-3.0-or-later",
+                            desc = "强智教务系统课表、成绩、空教室与培养方案接口参考",
+                            onClick = { openUrl("https://github.com/Airmole/tjustb-edusys") }
+                        )
+                        HorizontalDivider()
+                        UpstreamCreditRow(
+                            name = "tjustb-libsp (@Airmole)",
+                            license = "GPL-3.0-or-later",
+                            desc = "超星 LibSP 图书馆馆藏检索与借阅续借接口参考",
+                            onClick = { openUrl("https://github.com/Airmole/tjustb-libsp") }
+                        )
+                        HorizontalDivider()
+                        UpstreamCreditRow(
+                            name = "shellbox-uniapp (@Airmole)",
+                            license = "MIT",
+                            desc = "贝壳小盒子校园工具功能架构与交互参考",
+                            onClick = { openUrl("https://github.com/Airmole/shellbox-uniapp") }
+                        )
+
+                        HorizontalDivider()
+
+                        OutlinedButton(
+                            onClick = { showDisclaimerDialog = true },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Icon(Icons.Default.Description, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text("查看用户协议与免责声明")
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if (showDisclaimerDialog) {
+        Dialog(
+            onDismissRequest = { showDisclaimerDialog = false },
+            properties = DialogProperties(
+                usePlatformDefaultWidth = false,
+                decorFitsSystemWindows = false
+            )
+        ) {
+            DisclaimerScreen(
+                isReadOnly = true,
+                onAccept = { showDisclaimerDialog = false },
+                onExit = { showDisclaimerDialog = false }
+            )
         }
     }
 
@@ -373,6 +500,42 @@ fun ClassroomsAndSettingsScreen(
                 }
             },
             onDismiss = { showGpsSaveDialog = false }
+        )
+    }
+}
+
+@Composable
+private fun UpstreamCreditRow(
+    name: String,
+    license: String,
+    desc: String,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+            Text(
+                text = "$name · $license",
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.SemiBold
+            )
+            Text(
+                text = desc,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        Icon(
+            imageVector = Icons.AutoMirrored.Filled.OpenInNew,
+            contentDescription = "打开项目主页",
+            modifier = Modifier.size(16.dp),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }

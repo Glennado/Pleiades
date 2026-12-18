@@ -136,6 +136,8 @@ enum class AppDarkMode {
     DARK
 }
 
+const val CURRENT_DISCLAIMER_VERSION = 1
+
 @Serializable
 data class AppStateData(
     val accounts: List<DormAccount> = emptyList(),
@@ -152,7 +154,8 @@ data class AppStateData(
     val campusAccount: CampusAccount? = null,
     val campusCache: CampusCacheData = CampusCacheData(),
     val themeStyle: AppThemeStyle = AppThemeStyle.MONOCHROME_LINE,
-    val darkMode: AppDarkMode = AppDarkMode.SYSTEM
+    val darkMode: AppDarkMode = AppDarkMode.SYSTEM,
+    val disclaimerAcceptedVersion: Int = 0
 ) {
     val primaryAccount: DormAccount?
         get() = accounts.firstOrNull { it.isPrimary } ?: accounts.firstOrNull()
