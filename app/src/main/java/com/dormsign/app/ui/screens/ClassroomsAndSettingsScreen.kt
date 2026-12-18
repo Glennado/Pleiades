@@ -1,12 +1,18 @@
 package com.dormsign.app.ui.screens
 
 import android.Manifest
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -23,13 +29,18 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.AddLocationAlt
+import androidx.compose.material.icons.filled.Code
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -54,7 +65,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -62,6 +77,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.ContextCompat
 import com.dormsign.app.BuildConfig
+import com.dormsign.app.R
 import com.dormsign.app.core.geo.CoordType
 import com.dormsign.app.data.AppDarkMode
 import com.dormsign.app.data.AppStateData
@@ -69,6 +85,7 @@ import com.dormsign.app.data.AppThemeStyle
 import com.dormsign.app.data.SavedClassroom
 import com.dormsign.app.ui.MainUiState
 import com.dormsign.app.ui.MainViewModel
+import com.dormsign.app.ui.theme.LocalIsMonoLineTheme
 import com.dormsign.app.ui.theme.MonoTopBarDivider
 import com.dormsign.app.ui.theme.monoCardBorder
 import com.dormsign.app.ui.theme.monoCardColors
@@ -366,10 +383,25 @@ fun ClassroomsAndSettingsScreen(
             }
 
             item {
+                val isMono = LocalIsMonoLineTheme.current
+                val avatarShape = if (isMono) RoundedCornerShape(4.dp) else CircleShape
+                val authorEmail = "imissyou1001nights@gmail.com"
                 val openUrl: (String) -> Unit = { url ->
                     runCatching {
                         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
                     }
+                }
+                val contactByEmail: () -> Unit = {
+                    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                    clipboard?.setPrimaryClip(ClipData.newPlainText("Author Email", authorEmail))
+                    val openedMail = runCatching {
+                        context.startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:$authorEmail")))
+                    }.isSuccess
+                    Toast.makeText(
+                        context,
+                        if (openedMail) "已复制邮箱并打开邮件客户端" else "已复制邮箱：$authorEmail",
+                        Toast.LENGTH_SHORT
+                    ).show()
                 }
                 Card(
                     modifier = Modifier.fillMaxWidth(),
@@ -383,22 +415,61 @@ fun ClassroomsAndSettingsScreen(
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            Column {
+                            Image(
+                                painter = painterResource(id = R.drawable.author_avatar),
+                                contentDescription = "作者头像",
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .size(56.dp)
+                                    .clip(avatarShape)
+                                    .border(
+                                        width = if (isMono) 1.25.dp else 1.dp,
+                                        color = if (isMono) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.outlineVariant,
+                                        shape = avatarShape
+                                    )
+                            )
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(2.dp)
+                            ) {
                                 Text(
-                                    text = "Pleiades v${BuildConfig.VERSION_NAME}",
+                                    text = "Glennado",
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold
                                 )
                                 Text(
-                                    text = "本项目由 Glennado 开发 · GNU AGPL-3.0 开源协议",
+                                    text = "Pleiades v${BuildConfig.VERSION_NAME} 开发者",
                                     style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Text(
+                                    text = "GNU AGPL-3.0 开源协议 · 纯本地零后端",
+                                    style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
                         }
+
+                        HorizontalDivider()
+
+                        AuthorContactRow(
+                            icon = Icons.Default.Code,
+                            label = "GitHub",
+                            value = "github.com/Glennado",
+                            trailingIcon = Icons.AutoMirrored.Filled.OpenInNew,
+                            onClick = { openUrl("https://github.com/Glennado") }
+                        )
+                        HorizontalDivider()
+                        AuthorContactRow(
+                            icon = Icons.Default.Email,
+                            label = "联系邮箱",
+                            value = authorEmail,
+                            trailingIcon = Icons.Default.ContentCopy,
+                            onClick = contactByEmail
+                        )
 
                         HorizontalDivider()
 
@@ -500,6 +571,55 @@ fun ClassroomsAndSettingsScreen(
                 }
             },
             onDismiss = { showGpsSaveDialog = false }
+        )
+    }
+}
+
+@Composable
+private fun AuthorContactRow(
+    icon: ImageVector,
+    label: String,
+    value: String,
+    trailingIcon: ImageVector,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Row(
+            modifier = Modifier.weight(1f).padding(end = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Column {
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(
+                    text = value,
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.Medium
+                )
+            }
+        }
+        Icon(
+            imageVector = trailingIcon,
+            contentDescription = label,
+            modifier = Modifier.size(16.dp),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }
